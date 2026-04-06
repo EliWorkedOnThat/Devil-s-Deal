@@ -30,7 +30,7 @@ The goal is to drain the dealer's 100HP before he wipes everything you own.
 -  Color-coded terminal output via `rich`
 -  Continuous play until the dealer dies or you rage quit
 -  Blocks staking root directories (`/`, `C:\`) so you can't nuke your entire system by accident
-
+-Russian Roulette mode with turn-based gameplay (random starting player, -alternating turns, and a single shuffled chamber where probability -increases each round)
 ---
 
 ## Installation
