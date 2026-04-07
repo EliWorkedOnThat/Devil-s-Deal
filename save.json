@@ -1,6 +1,4 @@
 {
-    "coins": 20,
-    "inventory": [
-        "Second Chance"
-    ]
+    "coins": 25,
+    "inventory": []
 }

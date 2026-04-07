@@ -75,11 +75,16 @@ def delete_stake(path):
         print(f"[bold red]Error deleting {path}: {e}[/bold red]")
 
 # Dice roll with suspense
-def roll_dice(num=2, owner="Player"):
+def roll_dice(num=2, owner="Player", loaded=False):
     print(f"[white]{owner} is rolling the dice[/white]", end="")
     suspense()
 
     rolls = [random.randint(1, 6) for _ in range(num)]
+
+    if loaded:
+        rolls[0] = 6  # one die guaranteed 6
+        print("[bold yellow]🎲 Loaded Dice activated! One die is fixed at 6![/bold yellow]")
+
     total = sum(rolls)
 
     print(f"[yellow]{owner} rolled: {rolls} → Total: {total}[/yellow]")
@@ -92,14 +97,24 @@ def play_round(dealer_hp):
     print("\n[cyan]The dice feel heavy...[/cyan]")
     time.sleep(1)
 
-    # Player roll
-    player_rolls, player_total = roll_dice(owner="Player")
+    # Check for loaded dice before player rolls
+    use_loaded = False
+    if has_item("Loaded Dice"):
+        print("[bold yellow]You have Loaded Dice! Use them this round?[/bold yellow]")
+        choice = input("Use Loaded Dice? (yes/no): ").lower()
+        if choice == "yes":
+            consume_item("Loaded Dice")
+            use_loaded = True
 
-    # Player reroll
-    reroll = input("Do you want to reroll once? (yes/no): ").lower()
-    if reroll == "yes":
-        print("\n[yellow]You take a deep breath and roll again...[/yellow]")
-        player_rolls, player_total = roll_dice(owner="Player")
+    # Player roll
+    player_rolls, player_total = roll_dice(owner="Player", loaded=use_loaded)
+
+    # Player reroll — can't reroll if loaded dice were used
+    if not use_loaded:
+        reroll = input("Do you want to reroll once? (yes/no): ").lower()
+        if reroll == "yes":
+            print("\n[yellow]You take a deep breath and roll again...[/yellow]")
+            player_rolls, player_total = roll_dice(owner="Player")
 
     # Dealer roll
     print("\n[cyan]Dealer picks up the dice...[/cyan]")
