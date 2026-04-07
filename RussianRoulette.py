@@ -5,6 +5,7 @@ import time
 from pathlib import Path
 from rich import print
 from rich.console import Console
+from Shop import add_coins, get_coins, show_shop, has_item, consume_item
 
 console = Console()
 
@@ -79,8 +80,16 @@ def get_stakes(num_files):
 
     return stakes
 
-# Delete stakes
+# Delete stakes — with Second Chance logic
 def delete_stakes(stakes):
+    if has_item("Second Chance"):
+        print(f"[bold yellow]You have a Second Chance item! Use it to save ALL staked files?[/bold yellow]")
+        choice = input("Use Second Chance? (yes/no): ").lower()
+        if choice == "yes":
+            consume_item("Second Chance")
+            print("[bold green]Second Chance used! Your files are safe... this time.[/bold green]")
+            return
+
     for path in stakes:
         try:
             if path.is_file():
@@ -97,7 +106,7 @@ def spin_chamber(bullets):
     random.shuffle(chamber)
     return chamber
 
-# Pull trigger (REAL mechanic)
+# Pull trigger
 def pull_trigger(chamber):
     return chamber.pop() == "💀"
 
@@ -111,7 +120,6 @@ def play_round(dealer_hp):
 
     print(f"\n[cyan]Chamber loaded with {bullets} bullet(s)...[/cyan]")
 
-    # Random start
     current_turn = random.choice(["player", "dealer"])
     print(f"[bold yellow]{current_turn.capitalize()} starts![/bold yellow]\n")
 
@@ -127,6 +135,11 @@ def play_round(dealer_hp):
                 dealer_hp -= damage
                 draw_health_bar(max(dealer_hp, 0))
 
+                # Award coins on player win
+                coins_earned = bullets * 10
+                add_coins(coins_earned)
+                print(f"[bold yellow]+{coins_earned} coins earned! Total: {get_coins()} coins[/bold yellow]")
+
                 if dealer_hp <= 0:
                     print("\n[bold magenta]The dealer collapses. You win.[/bold magenta]")
                     return dealer_hp, True
@@ -140,7 +153,6 @@ def play_round(dealer_hp):
         else:
             print("[white]Click...[/white]\n")
 
-        # Switch turns
         current_turn = "dealer" if current_turn == "player" else "player"
 
 # Main game loop
@@ -151,6 +163,15 @@ def play_game():
         try:
             print("\n" + "─" * 40 + "\n")
             draw_health_bar(dealer_hp)
+            print(f"[yellow]Coins: {get_coins()}[/yellow]")
+
+            # Shop option before each round
+            print("1. Play")
+            print("2. Visit Devil's Shop")
+            choice = input("Choose an option: ")
+            if choice == "2":
+                show_shop()
+                continue
 
             dealer_hp, game_over = play_round(dealer_hp)
 

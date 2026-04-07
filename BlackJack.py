@@ -1,25 +1,26 @@
-#Imports
+# Imports
 import random
 import os
 import shutil
 from pathlib import Path
 from rich import print
 from rich.console import Console
+from Shop import add_coins, get_coins, show_shop, has_item, consume_item
 
 console = Console()
 
-#Welcome Message
+# Welcome Message
 print("[bold magenta]Welcome to Devil's Deal![/bold magenta]")
 print("[bold magenta]Today's game will be Blackjack![/bold magenta]")
 print("[bold red]I Only Play for Stakes tho...[/bold red]")
 print("[bold red]Every time you win, I take a bullet. When my HP hits 0... I'm done.[/bold red]")
 print("[bold red]But if I win? You lose something too. Pick a file. It gets deleted. No mercy.[/bold red]")
 
-#Constants
+# Constants
 Deck = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, "Jack", "Queen", "King", "Ace"] * 4
 DEALER_MAX_HP = 100
 
-#Get file or folder to risk each round
+# Get stake
 def get_stake():
     while True:
         path = input("\nEnter the path of the file or folder you want to stake: ").strip()
@@ -38,8 +39,16 @@ def get_stake():
         else:
             print("[white]Invalid path. Don't be a coward... add a real file! AGAIN![/white]")
 
-#Delete the staked file or folder
+# Delete stake — with Second Chance logic
 def delete_stake(path):
+    if has_item("Second Chance"):
+        print("[bold yellow]You have a Second Chance! Use it to save your file?[/bold yellow]")
+        choice = input("Use Second Chance? (yes/no): ").lower()
+        if choice == "yes":
+            consume_item("Second Chance")
+            print("[bold green]Second Chance used! Your file is safe... this time.[/bold green]")
+            return
+
     try:
         if path.is_file():
             path.unlink()
@@ -49,7 +58,7 @@ def delete_stake(path):
     except Exception as e:
         print(f"[bold red]Failed to delete: {e}[/bold red]")
 
-#Draw dealer health bar
+# Draw dealer health bar
 def draw_health_bar(hp, max_hp=DEALER_MAX_HP):
     filled = int((hp / max_hp) * 20)
     empty = 20 - filled
@@ -57,7 +66,7 @@ def draw_health_bar(hp, max_hp=DEALER_MAX_HP):
     color = "green" if hp > 50 else "yellow" if hp > 20 else "red"
     console.print(f"[cyan]Dealer HP: [{color}]{bar}[/{color}] {hp}/{max_hp}[/cyan]")
 
-#Calculate the value of a hand (Ace = 11, reduced to 1 if bust)
+# Calculate hand value
 def calculate_hand_value(hand):
     value = 0
     aces = 0
@@ -76,7 +85,7 @@ def calculate_hand_value(hand):
 
     return value
 
-#Win Conditions — now returns result
+# Win Conditions
 def check_win_conditions(player_hand, dealer_hand):
     player_value = calculate_hand_value(player_hand)
     dealer_value = calculate_hand_value(dealer_hand)
@@ -97,13 +106,13 @@ def check_win_conditions(player_hand, dealer_hand):
         print(f"[bold yellow]It's a tie with a hand value of {player_value}.[/bold yellow]")
         return "tie"
 
-#Function to shuffle the deck
+# Shuffle deck
 def shuffle_deck(deck):
     random.shuffle(deck)
     print("[white]Deck shuffled.[/white]")
     return deck
 
-#Function to deal a hand of two cards for dealer
+# Deal dealer hand
 def deal_hand_dealer(deck):
     dealer_hand = []
     for i in range(2):
@@ -113,7 +122,7 @@ def deal_hand_dealer(deck):
     print(f"[cyan]Dealer's visible card: {dealer_hand[0]}[/cyan]")
     return dealer_hand
 
-#Function to deal a hand of two cards for player
+# Deal player hand
 def deal_hand_player(deck):
     player_hand = []
     for i in range(2):
@@ -123,7 +132,7 @@ def deal_hand_player(deck):
     print(f"[yellow]Hand dealt (Player): {player_hand}[/yellow]")
     return player_hand
 
-#Dealer plays — hits until 17 or higher
+# Dealer plays
 def dealer_play(dealer_hand, deck):
     print(f"\n[cyan]Dealer's full hand: {dealer_hand} → value: {calculate_hand_value(dealer_hand)}[/cyan]")
     while calculate_hand_value(dealer_hand) < 17:
@@ -135,7 +144,7 @@ def dealer_play(dealer_hand, deck):
         print(f"[cyan]Dealer stands with hand: {dealer_hand}[/cyan]")
     return dealer_hand
 
-#Let user decide to hit or stand
+# Player input
 def get_user_input(player_hand, dealer_hand, deck):
     while True:
         print(f"[yellow]Your hand: {player_hand} → value: {calculate_hand_value(player_hand)}[/yellow]")
@@ -157,7 +166,7 @@ def get_user_input(player_hand, dealer_hand, deck):
         else:
             print("[white]Invalid input. Please enter 'h' to hit or 's' to stand.[/white]")
 
-#Main game
+# Main game
 def play_game():
     dealer_hp = DEALER_MAX_HP
 
@@ -165,8 +174,12 @@ def play_game():
         try:
             print("\n" + "─" * 40 + "\n")
             draw_health_bar(dealer_hp)
+            print(f"[yellow]Coins: {get_coins()}[/yellow]")
 
-            # Get stake before each round
+            shop_choice = input("Open shop before playing? (yes/no): ").lower()
+            if shop_choice == "yes":
+                show_shop()
+
             stake = get_stake()
 
             deck = Deck.copy()
@@ -180,6 +193,8 @@ def play_game():
             if result == "player":
                 dealer_hp -= 10
                 print(f"[bold green]The dealer takes a bullet! (-10 HP)[/bold green]")
+                add_coins(10)
+                print(f"[bold yellow]+10 coins earned! Total: {get_coins()} coins[/bold yellow]")
                 draw_health_bar(dealer_hp)
                 if dealer_hp <= 0:
                     print("\n[bold magenta]The dealer collapses. He's dead. You win... this time.[/bold magenta]")

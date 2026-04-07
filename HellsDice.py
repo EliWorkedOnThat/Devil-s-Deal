@@ -5,6 +5,7 @@ import time
 from pathlib import Path
 from rich import print
 from rich.console import Console
+from Shop import add_coins, get_coins, show_shop, has_item, consume_item
 
 console = Console()
 
@@ -54,8 +55,16 @@ def get_stake():
         else:
             print("[white]Invalid path. Try again.[/white]")
 
-# Delete stake
+# Delete stake — with Second Chance logic
 def delete_stake(path):
+    if has_item("Second Chance"):
+        print("[bold yellow]You have a Second Chance! Use it to save your file?[/bold yellow]")
+        choice = input("Use Second Chance? (yes/no): ").lower()
+        if choice == "yes":
+            consume_item("Second Chance")
+            print("[bold green]Second Chance used! Your file is safe... this time.[/bold green]")
+            return
+
     try:
         if path.is_file():
             path.unlink()
@@ -97,13 +106,13 @@ def play_round(dealer_hp):
     time.sleep(1)
     dealer_rolls, dealer_total = roll_dice(owner="Dealer")
 
-    # Dealer AI
+    # Dealer AI reroll
     if dealer_total < 7:
         print("[cyan]Dealer smirks and rolls again...[/cyan]")
         time.sleep(1)
         dealer_rolls, dealer_total = roll_dice(owner="Dealer")
 
-    # Critical check (fixed)
+    # Critical check
     player_critical = sorted(player_rolls) == [6, 6]
     dealer_critical = sorted(dealer_rolls) == [6, 6]
 
@@ -113,6 +122,8 @@ def play_round(dealer_hp):
     if player_critical:
         print("[bold green]💥 CRITICAL HIT! Double six! Massive damage![/bold green]")
         dealer_hp -= 30
+        add_coins(30)
+        print(f"[bold yellow]+30 coins earned! Total: {get_coins()} coins[/bold yellow]")
 
     elif dealer_critical:
         print("[bold red]💀 Dealer hits CRITICAL! You lose everything![/bold red]")
@@ -121,6 +132,8 @@ def play_round(dealer_hp):
     elif player_total > dealer_total:
         print("[bold green]You win! Dealer takes damage.[/bold green]")
         dealer_hp -= 10
+        add_coins(10)
+        print(f"[bold yellow]+10 coins earned! Total: {get_coins()} coins[/bold yellow]")
 
     elif dealer_total > player_total:
         print("[bold red]Dealer wins. Your stake is gone.[/bold red]")
@@ -139,6 +152,11 @@ def play_game():
         try:
             print("\n" + "─" * 40 + "\n")
             draw_health_bar(dealer_hp)
+            print(f"[yellow]Coins: {get_coins()}[/yellow]")
+
+            shop_choice = input("Open shop before playing? (yes/no): ").lower()
+            if shop_choice == "yes":
+                show_shop()
 
             dealer_hp = play_round(dealer_hp)
 
