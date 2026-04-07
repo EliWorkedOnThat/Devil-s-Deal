@@ -146,8 +146,21 @@ def dealer_play(dealer_hand, deck):
 
 # Player input
 def get_user_input(player_hand, dealer_hand, deck):
+    lucky_used = False
+
     while True:
         print(f"[yellow]Your hand: {player_hand} → value: {calculate_hand_value(player_hand)}[/yellow]")
+
+        # Offer Lucky Charm once per round before first decision
+        if not lucky_used and has_item("Lucky Charm"):
+            print("[bold yellow]You have a Lucky Charm! Peek at the dealer's hidden card?[/bold yellow]")
+            choice = input("Use Lucky Charm? (yes/no): ").lower()
+            if choice == "yes":
+                consume_item("Lucky Charm")
+                lucky_used = True
+                print(f"[bold yellow]🍀 Lucky Charm used! Dealer's hidden card is: {dealer_hand[1]}[/bold yellow]")
+                print(f"[bold yellow]Dealer's full hand: {dealer_hand} → value: {calculate_hand_value(dealer_hand)}[/bold yellow]")
+
         user_input = input("Do you want to hit or stand? (h/s): ").lower()
 
         if user_input == "h":
@@ -176,9 +189,12 @@ def play_game():
             draw_health_bar(dealer_hp)
             print(f"[yellow]Coins: {get_coins()}[/yellow]")
 
-            shop_choice = input("Open shop before playing? (yes/no): ").lower()
-            if shop_choice == "yes":
+            print("1. Play")
+            print("2. Visit Devil's Shop")
+            choice = input("Choose an option: ")
+            if choice == "2":
                 show_shop()
+                continue      
 
             stake = get_stake()
 
