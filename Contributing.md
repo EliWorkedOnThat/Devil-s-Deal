@@ -18,7 +18,7 @@ Commit:
 git commit -m "Added: new game mode"
 Push:
 git push origin feature/your-feature-name
-Open a Pull Request 🚀
+Open a Pull Request 
 📌 Rules
 Keep code clean and readable
 Follow existing structure
