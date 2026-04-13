@@ -30,6 +30,11 @@ BLACKS = [2, 4, 6, 8, 10, 11, 13, 15, 17, 20, 22, 24, 26, 28, 29, 31, 33, 35]
 REDS = [1, 3, 5, 7, 9, 12, 14, 16, 18, 19, 21, 23, 25, 27, 30, 32, 34, 36]
 DEALER_MAX_HP = 100
 
+# Return codes from spin_roulette
+RESULT_PLAYER_WIN = "player_win"
+RESULT_PLAYER_LOSS = "player_loss"
+RESULT_EXIT = "exit"
+
 # Draw dealer health bar
 def draw_health_bar(hp, max_hp=DEALER_MAX_HP):
     filled = int((hp / max_hp) * 20)
@@ -162,10 +167,15 @@ def check_winner(winner_number, color, bet_data):
     return False
 
 def spin_roulette(dealer_hp):
-    # the actual game, receives the bet input from the user, spins the roulette and returns the game state(damge done or loss)
-    # asks for bet, checks if bet is valid
+    """
+    Runs one round of roulette.
+    Returns a tuple: (result_code, new_dealer_hp)
+      - result_code is RESULT_EXIT, RESULT_PLAYER_WIN, or RESULT_PLAYER_LOSS
+      - new_dealer_hp is the updated HP after a win, or the unchanged HP on a loss/exit
+    """
     show_betting_menu()
-    # validation loop for the main bet category
+
+    # Validation loop for the main bet category
     while True:
         try:
             choice = console.input("[bold yellow]Choose a bet category (0-5): [/bold yellow]")
@@ -178,11 +188,11 @@ def spin_roulette(dealer_hp):
 
     if choice == 0:
         console.print("[yellow]Exiting game...[/yellow]")
-        return None
+        return RESULT_EXIT, dealer_hp
 
     bet_data = {"type": choice, "value": None}
 
-    # handling sub-options for each bet type
+    # Handling sub-options for each bet type
     if choice == 1: # Colors
         while True:
             val = console.input("[cyan]Choose color (red/black/green): [/cyan]").lower()
@@ -229,28 +239,27 @@ def spin_roulette(dealer_hp):
             except ValueError:
                 console.print("Enter a valid number.")
 
-    # declaration of the roulette styles
+    # Declaration of the roulette styles
     styles = ["bold white on red", "bold white on black", "bold white on green"]
     
-    # random winning number
+    # Random winning number
     number = random.randint(0, 36)
     if number in BLACKS:
         color_roulette = styles[1]
-        color= "black"
+        color = "black"
     elif number in REDS:
         color_roulette = styles[0]
-        color= "red"
+        color = "red"
     else:
         color_roulette = styles[2]
-        color= "green"
+        color = "green"
     
     # Start of the animation
     print("[bold red]Let it roll![/bold red]")
 
-    # Animation with many fake random numbers, but at the end, stops with the random real number
+    # Animation with many fake random numbers, ends with the real result
     with Live(console=console, refresh_per_second=15) as live:
         for i in range(35):
-            # only visually changes the color and number
             num_fake = random.randint(0, 36)
             if num_fake in BLACKS:
                 color_fake = styles[1]
@@ -259,7 +268,6 @@ def spin_roulette(dealer_hp):
             else:
                 color_fake = styles[2]
             
-            # updates the animation frame with the fake numbers
             live.update(
                 Panel(
                     f"[{color_fake}]  {num_fake:02d}  [/{color_fake}]",
@@ -268,10 +276,9 @@ def spin_roulette(dealer_hp):
                     expand=False
                 )
             )
-            # slows the roulette down
             time.sleep(0.05 + (i**2 / 1500))
 
-        # final real number
+        # Final real number
         live.update(
             Panel(
                 f"[{color_roulette}]  {number:02d}  [/{color_roulette}]",
@@ -281,33 +288,29 @@ def spin_roulette(dealer_hp):
             )
         )
 
-    # finished the animation, checks if the player wins and return the results
-    # declare damages
-    damages = [10, 10, 10, 20, "maxi"]
+    # Damage table: index matches choice (1-5), choice 0 is exit (handled above)
+    damages = [None, 10, 10, 10, 20, "maxi"]
 
-    # check if the player wins, if so, give the dealer damage and grants the player coins
     if check_winner(number, color, bet_data):
-        if bet_data["value"] == "green":
-            damage = "maxi"
-        else:
-            damage = damages[choice-1]
+        damage = damages[choice]
         if damage != "maxi":
             dealer_hp -= damage
             add_coins(damage)
             print(f"\n[bold green]🔫 BANG! Dealer got hit! -{damage} HP[/bold green]")
         else:
+            # Straight Up or green: critical hit — wipe remaining HP unless dealer below half
             if dealer_hp < 50:
-                print(f"\n[bold green]🔫 BANG! Dealer got hit! Critical Damage! -{dealer_hp} HP[/bold green]")
+                damage = dealer_hp
                 dealer_hp = 0
-                add_coins(dealer_hp)
             else:
-                print(f"\n[bold green]🔫 BANG! Dealer got hit! Critical Damage! -{dealer_hp-1} HP[/bold green]")
+                damage = dealer_hp - 1
                 dealer_hp = 1
-                add_coins(dealer_hp-1)
+            add_coins(damage)
+            print(f"\n[bold green]🔫 BANG! Dealer got hit! Critical Damage! -{damage} HP[/bold green]")
+        return RESULT_PLAYER_WIN, dealer_hp
     else:
-        return "pdead"
-    
-    return dealer_hp
+        print(f"\n[bold red]The ball lands on {number} ({color}). The dealer grins.[/bold red]")
+        return RESULT_PLAYER_LOSS, dealer_hp
 
 # Main game loop
 def play_game():
@@ -329,11 +332,20 @@ def play_game():
             
             stake = get_stake()
 
-            dealer_hp = spin_roulette(dealer_hp)
-            if dealer_hp == "pdead":
-                print(f"\n[bold red]The dealer laughs, you lost! your stakes are gone.[/bold red]")
-                delete_stake(stake)
+            result, dealer_hp = spin_roulette(dealer_hp)
+
+            if result == RESULT_EXIT:
+                print("\n[white]Walking away from the table. Wise.[/white]")
                 break
+
+        try:
+            if result == RESULT_PLAYER_LOSS:
+                print(f"\n[bold red]The dealer laughs. Your stake is forfeit.[/bold red]")
+                delete_stake(stake)
+        except Exception as e:
+            print(f"\n[bold red]An error occurred: {e}[/bold red]")
+            print("[white]Something went wrong. Let's just end the game here.[/white]")
+            break
 
             if dealer_hp < 1:
                 print("\n[bold magenta]The dealer collapses. He's dead. You win... this time.[/bold magenta]")
