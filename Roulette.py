@@ -338,14 +338,9 @@ def play_game():
                 print("\n[white]Walking away from the table. Wise.[/white]")
                 break
 
-        try:
             if result == RESULT_PLAYER_LOSS:
                 print(f"\n[bold red]The dealer laughs. Your stake is forfeit.[/bold red]")
                 delete_stake(stake)
-        except Exception as e:
-            print(f"\n[bold red]An error occurred: {e}[/bold red]")
-            print("[white]Something went wrong. Let's just end the game here.[/white]")
-            break
 
             if dealer_hp < 1:
                 print("\n[bold magenta]The dealer collapses. He's dead. You win... this time.[/bold magenta]")
